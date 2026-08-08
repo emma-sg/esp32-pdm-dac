@@ -3,7 +3,7 @@ from esphome import pins
 import esphome.config_validation as cv
 from esphome.components import esp32, speaker
 from esphome.components.esp32 import add_idf_sdkconfig_option, include_builtin_idf_component
-from esphome.const import CONF_ID, CONF_SAMPLE_RATE
+from esphome.const import CONF_ID, CONF_NUMBER, CONF_SAMPLE_RATE
 
 from .. import pdm_audio_ns
 
@@ -49,8 +49,8 @@ CONFIG_SCHEMA = cv.All(
         cv.Schema(
             {
                 cv.GenerateID(): cv.declare_id(PDMAudioSpeaker),
-                cv.Required(CONF_DOUT_PIN): pins.internal_gpio_output_pin_number,
-                cv.Optional(CONF_CLK_PIN): pins.internal_gpio_output_pin_number,
+                cv.Required(CONF_DOUT_PIN): pins.internal_gpio_output_pin_schema,
+                cv.Optional(CONF_CLK_PIN): pins.internal_gpio_output_pin_schema,
                 cv.Optional(CONF_LINE_MODE, default="dac"): cv.one_of(*LINE_MODES, lower=True),
                 cv.Optional(CONF_SAMPLE_RATE, default=16000): cv.int_range(min=8000, max=48000),
                 cv.Optional(CONF_BUFFER_DURATION, default="500ms"): cv.positive_time_period_milliseconds,
@@ -74,9 +74,11 @@ async def to_code(config):
     await cg.register_component(var, config)
     await speaker.register_speaker(var, config)
 
-    cg.add(var.set_dout_pin(config[CONF_DOUT_PIN]))
+    # The pin schema returns a full pin dict; the IDF I2S driver wants the raw
+    # GPIO number, so extract CONF_NUMBER from it.
+    cg.add(var.set_dout_pin(config[CONF_DOUT_PIN][CONF_NUMBER]))
     if clk_pin := config.get(CONF_CLK_PIN):
-        cg.add(var.set_clk_pin(clk_pin))
+        cg.add(var.set_clk_pin(clk_pin[CONF_NUMBER]))
     cg.add(var.set_line_mode(LINE_MODES[config[CONF_LINE_MODE]]))
     cg.add(var.set_sample_rate(config[CONF_SAMPLE_RATE]))
     cg.add(var.set_buffer_duration(config[CONF_BUFFER_DURATION]))

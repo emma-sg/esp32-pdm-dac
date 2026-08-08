@@ -48,8 +48,8 @@ void PDMAudioSpeaker::dump_config() {
   if (this->line_mode_ == LineMode::CODEC) {
     ESP_LOGCONFIG(TAG, "  Clock pin: %d", static_cast<int>(this->clk_pin_));
   }
-  ESP_LOGCONFIG(TAG, "  Sample rate: %u Hz", this->sample_rate_);
-  ESP_LOGCONFIG(TAG, "  Buffer duration: %u ms", this->buffer_duration_ms_);
+  ESP_LOGCONFIG(TAG, "  Sample rate: %u Hz", (unsigned) this->sample_rate_);
+  ESP_LOGCONFIG(TAG, "  Buffer duration: %u ms", (unsigned) this->buffer_duration_ms_);
 }
 
 void PDMAudioSpeaker::loop() {
