@@ -229,7 +229,8 @@ void PDMAudioSpeaker::ramp_down_and_disable_() {
   const size_t dma_buffer_bytes =
       this->sample_rate_ * 2 * DMA_BUFFER_DURATION_MS / 1000;
   const uint32_t ramp_frames = this->sample_rate_ / 100; // ~10ms
-  const size_t ramp_bytes = std::min(ramp_frames * 2, dma_buffer_bytes);
+  const size_t ramp_bytes =
+      std::min((size_t)(ramp_frames * 2), dma_buffer_bytes);
   std::vector<int16_t> ramp(ramp_frames);
   for (uint32_t i = 0; i < ramp_frames; i++) {
     // Linear fade from 0 (silence) to -32768 (0V): the PDM hardware sigma-delta

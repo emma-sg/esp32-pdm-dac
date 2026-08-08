@@ -96,6 +96,10 @@ protected:
   uint32_t buffer_duration_ms_{500};
   uint32_t timeout_ms_{500};
 
+  float volume_{1.0f};
+  /// Q15 fixed-point volume factor (0..32767) derived from `volume_`.
+  int16_t volume_factor_{32767};
+
   i2s_chan_handle_t tx_handle_{nullptr};
   bool channel_enabled_{false};
   StreamBufferHandle_t stream_buffer_{nullptr};
