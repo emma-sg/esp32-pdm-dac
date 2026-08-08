@@ -2,6 +2,7 @@ import esphome.codegen as cg
 from esphome import pins
 import esphome.config_validation as cv
 from esphome.components import esp32, speaker
+from esphome.components.esp32 import add_idf_sdkconfig_option, include_builtin_idf_component
 from esphome.const import CONF_ID, CONF_SAMPLE_RATE
 
 from .. import pdm_audio_ns
@@ -62,6 +63,13 @@ CONFIG_SCHEMA = cv.All(
 
 
 async def to_code(config):
+    # Pull the ESP-IDF I2S driver (with PDM TX support) into the build.
+    # ESPHome excludes built-in IDF components by default to save compile time;
+    # the PDM TX APIs in driver/i2s_pdm.h live in this component.
+    include_builtin_idf_component("esp_driver_i2s")
+    # Helps avoid callbacks being skipped due to processor load.
+    add_idf_sdkconfig_option("CONFIG_I2S_ISR_IRAM_SAFE", True)
+
     var = cg.new_Pvariable(config[CONF_ID])
     await cg.register_component(var, config)
     await speaker.register_speaker(var, config)
