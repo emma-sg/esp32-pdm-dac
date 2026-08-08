@@ -1,0 +1,10 @@
+# ESPHome build artifacts
+.esphome/
+__pycache__/
+*.pyc
+
+# Secrets (never commit)
+secrets.yaml
+
+# OS
+.DS_Store

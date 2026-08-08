@@ -1,0 +1,70 @@
+# Example: PDM audio output on ESP32-S3 using the `pdm_audio` external component.
+#
+# Two wiring modes are supported:
+#
+#  - "dac" (default): a single data GPIO carries the PDM bitstream. Feed it
+#    through a simple RC low-pass filter (e.g. 1k + 10nF) into an analog
+#    amplifier/speaker like an NS4150. No clock pin needed. This is the
+#    closest to atomic14's "one GPIO pin" demo.
+#
+#  - "codec": a clock GPIO + data GPIO drive a PDM-input class-D amplifier
+#    like the MAX98358, which decodes the PDM stream itself.
+#
+# This example demonstrates the DAC (single-pin) mode wired to GPIO 18, the
+# same pin atomic14 used. Uncomment the codec block below to drive a MAX98358.
+
+substitutions:
+  #atomic14's demo pin
+  pdm_dout_pin: "18"
+
+esphome:
+  name: pdm-audio-demo
+  friendly_name: PDM Audio Demo
+
+esp32:
+  board: esp32s3box
+  framework:
+    type: esp-idf
+
+# To use this as a published GitHub repo, replace the local source with:
+#   external_components:
+#     - source: github://<your-username>/<your-repo>@main
+#       components: [ pdm_audio ]
+external_components:
+  - source:
+      type: local
+      path: components
+
+# --- DAC line mode: one GPIO + low-pass filter -> analog speaker ---
+speaker:
+  - platform: pdm_audio
+    id: pdm_speaker
+    dout_pin: ${pdm_dout_pin}
+    line_mode: dac
+    sample_rate: 16000
+    buffer_duration: 500ms
+    timeout: 500ms
+
+# --- Codec line mode: clock + data -> MAX98358 PDM amplifier ---
+# Uncomment and remove the block above to use a PDM-input amplifier.
+# speaker:
+#   - platform: pdm_audio
+#     id: pdm_speaker
+#     clk_pin: 4
+#     dout_pin: 5
+#     line_mode: codec
+#     sample_rate: 16000
+
+# Expose the speaker as a Home Assistant media player so you can stream audio
+# to it. Requires the `media_player` component (auto-loaded with the speaker).
+media_player:
+  - platform: speaker
+    name: PDM Speaker
+    speaker: pdm_speaker
+
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+
+api:
+logger:
