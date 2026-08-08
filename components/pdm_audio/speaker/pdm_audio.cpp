@@ -206,45 +206,36 @@ bool PDMAudioSpeaker::enable_channel_() {
 void PDMAudioSpeaker::stop_i2s_driver_() {
   if (this->tx_handle_ == nullptr)
     return;
-  esp_err_t err = i2s_channel_disable(this->tx_handle_);
-  if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
-    ESP_LOGW(TAG, "Disabling I2S TX channel failed: %s", esp_err_to_name(err));
+  if (this->channel_enabled_) {
+    esp_err_t err = i2s_channel_disable(this->tx_handle_);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+      ESP_LOGW(TAG, "Disabling I2S TX channel failed: %s",
+               esp_err_to_name(err));
+    }
+    this->channel_enabled_ = false;
   }
-  err = i2s_del_channel(this->tx_handle_);
+  esp_err_t err = i2s_del_channel(this->tx_handle_);
   if (err != ESP_OK) {
     ESP_LOGW(TAG, "Deleting I2S TX channel failed: %s", esp_err_to_name(err));
   }
   this->tx_handle_ = nullptr;
-  this->channel_enabled_ = false;
 }
 
 void PDMAudioSpeaker::ramp_down_and_disable_() {
   if (this->tx_handle_ == nullptr || !this->channel_enabled_)
     return;
 
-  // PDM silence is 0x0000 (50% duty cycle, ~1.65V avg). Full-negative 0x8000
-  // (-32768) produces 0% duty cycle = 0V average. Ramp from silence to full-
-  // negative over a few ms so the pin's average voltage eases from 1.65V to 0V
-  // instead of snapping — this suppresses the click/pop on stop.
+  // Write one final buffer of silence (0x0000 = 50% PDM duty, the idle level)
+  // so the last DMA buffer transitions cleanly to silence before the channel
+  // is disabled. On a piezo (capacitive load) a DC ramp to 0V is actually
+  // audible as a low-frequency pop, so we keep the idle level at 50% duty
+  // and just disable — the single transition is inaudible.
   const size_t dma_buffer_bytes =
       this->sample_rate_ * 2 * DMA_BUFFER_DURATION_MS / 1000;
-  const uint32_t ramp_frames = this->sample_rate_ / 100; // ~10ms
-  const size_t ramp_bytes =
-      std::min((size_t)(ramp_frames * 2), dma_buffer_bytes);
-  std::vector<int16_t> ramp(ramp_frames);
-  for (uint32_t i = 0; i < ramp_frames; i++) {
-    // Linear fade from 0 (silence) to -32768 (0V): the PDM hardware sigma-delta
-    // maps the sample value to the duty cycle, so this ramps the DC level.
-    ramp[i] = static_cast<int16_t>(-(int32_t)(32768 * i / ramp_frames));
-  }
+  std::vector<int16_t> silence(dma_buffer_bytes / 2, 0);
   size_t written = 0;
-  i2s_channel_write(this->tx_handle_, ramp.data(), ramp_bytes, &written,
-                    pdMS_TO_TICKS(50));
-
-  // Now hold full-negative (0V) briefly to let it settle, then disable.
-  std::vector<int16_t> zero_vol(ramp_frames, -32768);
-  i2s_channel_write(this->tx_handle_, zero_vol.data(), ramp_bytes, &written,
-                    pdMS_TO_TICKS(50));
+  i2s_channel_write(this->tx_handle_, silence.data(), dma_buffer_bytes,
+                    &written, pdMS_TO_TICKS(50));
 
   esp_err_t err = i2s_channel_disable(this->tx_handle_);
   if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
