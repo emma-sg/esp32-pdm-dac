@@ -1,8 +1,11 @@
 import esphome.codegen as cg
-from esphome import pins
 import esphome.config_validation as cv
+from esphome import pins
 from esphome.components import esp32, speaker
-from esphome.components.esp32 import add_idf_sdkconfig_option, include_builtin_idf_component
+from esphome.components.esp32 import (
+    add_idf_sdkconfig_option,
+    include_builtin_idf_component,
+)
 from esphome.const import CONF_ID, CONF_NUMBER, CONF_SAMPLE_RATE
 
 from .. import pdm_audio_ns
@@ -26,8 +29,13 @@ LINE_MODES = {
 
 # DAC line mode (sigma-delta tuned for analog recovery) requires I2S hardware
 # version 2. The codec line mode works on the original ESP32 too.
-DAC_VARIANTS = [esp32.VARIANT_ESP32S3, esp32.VARIANT_ESP32C3, esp32.VARIANT_ESP32C6,
-                esp32.VARIANT_ESP32H2, esp32.VARIANT_ESP32P4]
+DAC_VARIANTS = [
+    esp32.VARIANT_ESP32S3,
+    esp32.VARIANT_ESP32C3,
+    esp32.VARIANT_ESP32C6,
+    esp32.VARIANT_ESP32H2,
+    esp32.VARIANT_ESP32P4,
+]
 
 
 def _validate_variant(config):
@@ -51,10 +59,18 @@ CONFIG_SCHEMA = cv.All(
                 cv.GenerateID(): cv.declare_id(PDMAudioSpeaker),
                 cv.Required(CONF_DOUT_PIN): pins.internal_gpio_output_pin_schema,
                 cv.Optional(CONF_CLK_PIN): pins.internal_gpio_output_pin_schema,
-                cv.Optional(CONF_LINE_MODE, default="dac"): cv.one_of(*LINE_MODES, lower=True),
-                cv.Optional(CONF_SAMPLE_RATE, default=16000): cv.int_range(min=8000, max=48000),
-                cv.Optional(CONF_BUFFER_DURATION, default="500ms"): cv.positive_time_period_milliseconds,
-                cv.Optional(CONF_TIMEOUT, default="500ms"): cv.positive_time_period_milliseconds,
+                cv.Optional(CONF_LINE_MODE, default="dac"): cv.one_of(
+                    *LINE_MODES, lower=True
+                ),
+                cv.Optional(CONF_SAMPLE_RATE, default=16000): cv.int_range(
+                    min=8000, max=48000
+                ),
+                cv.Optional(
+                    CONF_BUFFER_DURATION, default="500ms"
+                ): cv.positive_time_period_milliseconds,
+                cv.Optional(
+                    CONF_TIMEOUT, default="500ms"
+                ): cv.positive_time_period_milliseconds,
             }
         )
     ).extend(cv.COMPONENT_SCHEMA),
